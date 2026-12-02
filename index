@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0B3D5C">
+<title>PeTe3D Match</title>
+<style>
+  :root { --bleu:#0B3D5C; --orange:#E8710A; --rouge:#C62828; --gris:#D0D7DE; --fond:#F4F6F8; --txt:#1d2329; --sec:#5b6670; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:var(--txt); background:var(--fond);
+         padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom)); }
+  header { background:var(--bleu); color:#fff; padding:16px 16px 14px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; font-size:13px; opacity:.85; }
+  main { max-width:900px; margin:0 auto; padding:12px; }
+  .card { background:#fff; border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+  .card h2 { margin:0 0 10px; font-size:16px; color:var(--bleu); }
+  .alerte { background:#FFF4E5; border-left:4px solid var(--orange); padding:10px 12px; border-radius:8px; font-size:13.5px; }
+  .seuils { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
+  .seuils label { font-size:12px; color:var(--sec); display:block; }
+  .seuils input { width:100%; font-size:17px; padding:8px; border:1px solid var(--gris); border-radius:8px; }
+  button, .btn { appearance:none; border:0; border-radius:10px; font:inherit; font-weight:600; padding:12px 14px; cursor:pointer; }
+  .primaire { background:var(--bleu); color:#fff; width:100%; font-size:17px; padding:15px; }
+  .primaire:disabled { opacity:.5; }
+  .second { background:#E7EDF2; color:var(--bleu); }
+  .petit { padding:8px 10px; font-size:13px; }
+  .ligne-btn { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .ligne-btn > * { flex:1 1 auto; text-align:center; }
+  #journal { background:#0f1720; color:#cfe3f5; font:12px/1.45 ui-monospace, Menlo, Consolas, monospace; border-radius:8px; padding:10px;
+             height:190px; overflow-y:auto; white-space:pre-wrap; margin-top:10px; }
+  #progress { height:8px; background:#E7EDF2; border-radius:4px; overflow:hidden; margin-top:10px; display:none; }
+  #progress > div { height:100%; width:0; background:var(--orange); transition:width .3s; }
+  .kpis { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  @media (min-width:600px) { .kpis { grid-template-columns:repeat(4,1fr); } }
+  .kpi { background:var(--fond); border-radius:8px; padding:8px; text-align:center; }
+  .kpi b { display:block; font-size:17px; color:var(--bleu); }
+  .kpi span { font-size:11.5px; color:var(--sec); }
+  .graph h3 { font-size:14px; color:var(--bleu); margin:16px 0 4px; }
+  canvas { width:100%; display:block; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin-top:6px; }
+  th, td { border-bottom:1px solid var(--gris); padding:6px; text-align:center; }
+  th { color:var(--sec); font-weight:600; }
+  .methode { font-size:12.5px; color:var(--sec); white-space:pre-wrap; margin-top:10px; }
+  .hist { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--gris); font-size:13.5px; }
+  .hist:last-child { border:0; }
+  .hist small { color:var(--sec); display:block; }
+  .tag { font-size:11px; padding:2px 6px; border-radius:6px; background:#E3F2E5; color:#2E7D32; }
+  .tag.ko { background:#FDE7E7; color:var(--rouge); }
+  details > summary { cursor:pointer; list-style:none; }
+  details > summary::-webkit-details-marker { display:none; }
+  details > summary h2::before { content:"▸ "; }
+  details[open] > summary h2::before { content:"▾ "; }
+  .no-ble { display:none; }
+  .seance { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px; font-size:14px; }
+  .seg { display:inline-flex; background:#E7EDF2; border-radius:10px; padding:3px; }
+  .seg button { background:transparent; color:var(--bleu); padding:8px 14px; font-size:14px; }
+  .seg button.on { background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .seance select { font-size:16px; padding:6px; border-radius:8px; border:1px solid var(--gris); }
+  .seance label.chk { display:flex; align-items:center; gap:6px; }
+  .seance input[type=checkbox] { width:20px; height:20px; }
+  .manuel { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-top:12px; padding-top:10px; border-top:1px solid var(--gris); font-size:13px; }
+  .manuel label { color:var(--sec); font-size:12px; display:block; }
+  .manuel input { width:84px; font-size:16px; padding:7px; border:1px solid var(--gris); border-radius:8px; }
+  .raison { display:inline-block; font-size:12px; background:#E7EDF2; color:var(--bleu); padding:2px 8px; border-radius:6px; margin-bottom:8px; }
+  @media print {
+    header, #zone-import, #zone-hist, .ligne-btn, .alerte { display:none !important; }
+    body { background:#fff; }
+    .card { box-shadow:none; page-break-after:always; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>PeTe3D · Analyse de match</h1>
+  <p>Version iPhone (Bluefy) · lecture seule, aucun effacement</p>
+</header>
+<main>
+  <section class="card" id="zone-import">
+    <div class="alerte">Réveille le capteur, colle-le au téléphone, garde l'écran allumé et <b>ne t'éloigne pas avant « Téléchargement complet »</b>. Le capteur vide sa mémoire après lecture : chaque trame est sauvegardée dans le téléphone au fil de l'eau.</div>
+    <div class="alerte no-ble" id="no-ble" style="margin-top:8px;border-color:var(--rouge);background:#FDE7E7">Bluetooth web indisponible dans ce navigateur. Sur iPhone, ouvre cette page dans l'appli <b>Bluefy</b> (App Store). Sur PC : Chrome ou Edge. L'ouverture de fichiers .bin reste possible ici.</div>
+    <div class="seance">
+      <div class="seg" id="seg-type"><button data-v="entrainement" class="on">Entraînement</button><button data-v="match">Match</button></div>
+      <label id="lab-periode" style="display:none">Période <select id="periode"><option>11</option><option>13</option><option selected>15</option></select> min</label>
+      <label class="chk"><input type="checkbox" id="echauff"> Capteur porté à l'échauffement</label>
+    </div>
+    <div class="seuils">
+      <div><label>Seuil immersion (m)</label><input id="s-imm" type="number" inputmode="decimal" step="0.1" value="0.5"></div>
+      <div><label>Apnée longue (s)</label><input id="s-long" type="number" inputmode="decimal" step="0.5" value="10"></div>
+      <div><label>Arrêt de jeu (s)</label><input id="s-arret" type="number" inputmode="decimal" step="1" value="60"></div>
+    </div>
+    <button class="primaire" id="btn-ble">Importer du capteur et analyser</button>
+    <div class="ligne-btn">
+      <label class="btn second petit">Ouvrir un fichier .bin<input id="fichier" type="file" accept=".bin,application/octet-stream" hidden></label>
+    </div>
+    <div id="progress"><div></div></div>
+    <div id="journal"></div>
+  </section>
+
+  <div id="resultats"></div>
+
+  <section class="card" id="zone-hist">
+    <h2>Imports enregistrés sur ce téléphone</h2>
+    <div id="hist"><small style="color:var(--sec)">Aucun import pour l'instant.</small></div>
+  </section>
+</main>
+
+<script>
+// ===== PeTe3D core (port fidèle de pete3d_match_securise_v2.py) =====
+const DEFAUT_SEUIL_ACTIVITE_PERCENTILE = 75.0;
+const DEFAUT_PART_ACTIVITE_IMPORTANTE = 0.20;
+const DEFAUT_PAUSE_DEBUT_MATCH = 60.0;
+const DEFAUT_SURFACE_FIN_MATCH = 30.0;
+const DEFAUT_MIN_MATCH_AVANT_FIN = 40 * 60.0;
+const DEFAUT_TAILLE_BLOC_MIN = 5.0;
+
+function crc16(data) {
+  let crc = 0xFFFF;
+  for (const b of data) {
+    for (let i = 0; i < 8; i++) {
+      const bit = (b >> (7 - i)) & 1;
+      const c15 = (crc >> 15) & 1;
+      crc = (crc << 1) & 0xFFFF;
+      if (c15 ^ bit) crc ^= 0x1021;
+    }
+  }
+  return crc;
+}
+
+function req(cmd, payload = []) {
+  const body = [cmd & 0xFF, (cmd >> 8) & 0xFF, ...payload];
+  const c = crc16(body);
+  return new Uint8Array([...body, c & 0xFF, (c >> 8) & 0xFF]);
+}
+
+function timeBytes() {
+  const n = new Date();
+  return [(n.getFullYear() - 2018) & 0xFF, n.getMonth() + 1, n.getDate(),
+          n.getHours(), n.getMinutes(), n.getSeconds()];
+}
+
+function u16(d, o) { return d[o] | (d[o + 1] << 8); }
+function u32(d, o) { return (d[o] | (d[o + 1] << 8) | (d[o + 2] << 16) | (d[o + 3] << 24)) >>> 0; }
+
+class ParseurFlux {
+  constructor() { this.buffer = []; this.donnees = []; this.tailleTotale = null; }
+  ajouter(chunk) { for (const b of chunk) this.buffer.push(b); this._parser(); }
+  _parser() {
+    const buf = this.buffer;
+    let p = 0;
+    while (buf.length - p >= 2) {
+      const cmd = buf[p] | (buf[p + 1] << 8);
+      if (cmd === 0x13) {
+        if (buf.length - p < 8) break;
+        this.tailleTotale = u32(buf, p + 2); p += 8;
+      } else if (cmd === 0x14) {
+        if (buf.length - p < 262) break;
+        for (let k = p + 4; k < p + 260; k++) this.donnees.push(buf[k]);
+        p += 262;
+      } else if (cmd === 0x40) {
+        if (buf.length - p < 3) break;
+        p += 3;
+      } else p += 1;
+    }
+    if (p) buf.splice(0, p);
+  }
+  termine() { return this.tailleTotale !== null && this.donnees.length >= this.tailleTotale; }
+  resultat() {
+    const d = this.tailleTotale !== null ? this.donnees.slice(0, this.tailleTotale) : this.donnees;
+    return new Uint8Array(d);
+  }
+}
+
+function findMagic(d, from) {
+  for (let i = Math.max(0, from); i + 3 < d.length; i++)
+    if (d[i] === 0xDD && d[i + 1] === 0xCC && d[i + 2] === 0xBB && d[i + 3] === 0xAA) return i;
+  return -1;
+}
+
+function dateValide(y, m, j, h, mi, s) {
+  if (m < 1 || m > 12) return null;
+  const jm = new Date(y, m, 0).getDate();
+  if (j < 1 || j > jm) return null;
+  return new Date(y, m - 1, j, h, mi, s);
+}
+
+function parserLogs(data) {
+  const logs = [];
+  let i = findMagic(data, 0);
+  while (i !== -1 && i + 56 <= data.length) {
+    const date = dateValide(2018 + data[i + 4], Math.max(1, data[i + 5]), Math.max(1, data[i + 6]),
+                            data[i + 7] % 24, data[i + 8] % 60, data[i + 9] % 60);
+    const pSurf = u16(data, i + 14);
+    const freq = data[i + 16] || 2;
+    let dsize = u32(data, i + 20);
+    dsize = Math.min(dsize, data.length - i - 56);
+    const n = Math.floor(dsize / 4);
+    const prof = new Array(n), accel = new Array(n);
+    for (let k = 0; k < n; k++) {
+      const o = i + 56 + 4 * k;
+      prof[k] = (u16(data, o) - pSurf) / 100.0;
+      accel[k] = u16(data, o + 2);
+    }
+    if (n > 0) logs.push({ date, p_surf: pSurf, freq, pas: 1.0 / freq, prof, accel });
+    i = findMagic(data, dsize ? i + 56 + dsize : i + 4);
+  }
+  return logs;
+}
+
+// Données issues d'un fichier : dump (commence par le magic) ou brut (flux BLE)
+function decoderFichier(bytes) {
+  if (bytes.length >= 4 && bytes[0] === 0xDD && bytes[1] === 0xCC && bytes[2] === 0xBB && bytes[3] === 0xAA)
+    return { data: bytes, type: "dump" };
+  const p = new ParseurFlux(); p.ajouter(bytes);
+  return { data: p.resultat(), type: "brut", taille: p.tailleTotale, complet: p.termine() };
+}
+
+function segmenter(prof, seuil) {
+  if (!prof.length) return [];
+  const ep = [];
+  let etat = prof[0] >= seuil, i0 = 0;
+  for (let i = 1; i < prof.length; i++) {
+    const s = prof[i] >= seuil;
+    if (s !== etat) { ep.push([etat, i0, i - 1]); etat = s; i0 = i; }
+  }
+  ep.push([etat, i0, prof.length - 1]);
+  return ep;
+}
+const dureeEp = (i0, i1, pas) => (i1 - i0 + 1) * pas;
+const pyRound = x => { const r = Math.round(x); return (Math.abs(x % 1) === 0.5 && r % 2 !== 0) ? r - 1 : r; };
+
+function quantile(sorted, q) {
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos), hi = Math.min(lo + 1, sorted.length - 1);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+const numSort = a => a.slice().sort((x, y) => x - y);
+
+function variationDe(accel) {
+  const v = [0.0];
+  for (let i = 1; i < accel.length; i++) v.push(Math.abs(accel[i] - accel[i - 1]));
+  return v;
+}
+
+// ---- Découpe de séance v3 (paramètres modifiables)
+const P = {
+  PAUSE_FIN_MIN: 5, JEU_MIN_AVANT_FIN: 30, PLAFOND_SEANCE_MIN: 80, FACTEUR_TEMPS_REEL: 1.5,
+  MI_TEMPS_MIN: 2, MI_TEMPS_MAX: 6, PAUSE_ECHAUFFEMENT_MIN: 2, IGNORE_DEBUT_ECHAUFF_MIN: 10,
+  SECOUAGE_MIN_AVANT_FIN: 40, IMMOBILE_DUREE_S: 45,
+  IMMOBILE_SEUIL: 2.0,   // moy. |Δaccel| sur 45 s ; posé ≈ 0,5-0,8, pauses de jeu ≥ 5 ; null = désactivé
+};
+const OPTIONS_DEFAUT = { type_seance: "entrainement", duree_periode_min: 15, echauffement_capte: false,
+                         manuel_debut_s: null, manuel_fin_s: null };
+const fmt1 = x => pyFixed(x, 1), fmt0 = x => pyFixed(x, 0);
+
+function debutSeance(episodes, pas, echauff) {
+  if (echauff) {
+    for (let n = 0; n < episodes.length - 1; n++) {
+      const [etat, i0, i1] = episodes[n];
+      if (etat || dureeEp(i0, i1, pas) <= P.PAUSE_ECHAUFFEMENT_MIN * 60) continue;
+      const [etatS, j0] = episodes[n + 1];
+      if (etatS && j0 * pas >= P.IGNORE_DEBUT_ECHAUFF_MIN * 60)
+        return [j0, `reprise après pause surface de ${fmt0(dureeEp(i0, i1, pas))} s (échauffement capté)`];
+    }
+  }
+  for (let n = 0; n < episodes.length - 1; n++) {
+    const [etat, i0, i1] = episodes[n];
+    if (!etat && dureeEp(i0, i1, pas) >= DEFAUT_PAUSE_DEBUT_MATCH) {
+      const [etatS, j0] = episodes[n + 1];
+      if (etatS) return [j0, `reprise d'immersion après pause surface (${fmt1(dureeEp(i0, i1, pas))} s)`];
+    }
+  }
+  return [0, "début du log (aucune pause préparatoire détectée)"];
+}
+
+function marqueurImmobile(episodes, variation, pas, debutIdx) {
+  if (P.IMMOBILE_SEUIL === null) return null;
+  const w = Math.max(1, pyRound(P.IMMOBILE_DUREE_S / pas));
+  for (const [etat, i0, i1] of episodes) {
+    if (etat || i0 <= debutIdx || i1 - i0 + 1 < w) continue;
+    let s = 0; for (let k = i0; k < i0 + w; k++) s += variation[k];
+    if (s / w <= P.IMMOBILE_SEUIL) return i0;
+    for (let k = i0 + w; k <= i1; k++) { s += variation[k] - variation[k - w]; if (s / w <= P.IMMOBILE_SEUIL) return i0; }
+  }
+  return null;
+}
+
+function miTemps(episodes, pas, debutIdx, periode) {
+  const cible = debutIdx * pas + periode * P.FACTEUR_TEMPS_REEL * 60;
+  let best = null;
+  for (const [etat, i0, i1] of episodes) {
+    if (etat || i0 <= debutIdx) continue;
+    const d = dureeEp(i0, i1, pas);
+    if (d >= P.MI_TEMPS_MIN * 60 && d <= P.MI_TEMPS_MAX * 60) {
+      const ecart = Math.abs((i0 + i1 + 1) / 2 * pas - cible);
+      if (best === null || ecart < best[0]) best = [ecart, i0, i1];
+    }
+  }
+  return best ? [best[1], best[2]] : null;
+}
+
+function marqueurSecouage(episodes, variation, pas, idxMin, idxMax) {
+  const vals = numSort(variation.filter(v => v === v));
+  if (!vals.length) return null;
+  const seuilPic = quantile(vals, 0.95);
+  let best = null;
+  for (let n = 0; n < episodes.length - 1; n++) {
+    const [etat, i0, i1] = episodes[n];
+    if (etat || i0 < idxMin || i0 >= idxMax) continue;
+    if (dureeEp(i0, i1, pas) < DEFAUT_SURFACE_FIN_MATCH) continue;
+    if (n === 0 || !episodes[n - 1][0]) continue;
+    const w0 = Math.max(0, i0 - pyRound(5.0 / pas));
+    const w1 = Math.min(variation.length, i0 + pyRound(1.0 / pas) + 1);
+    if (w1 <= w0) continue;
+    let pk = w0;
+    for (let k = w0 + 1; k < w1; k++) if (variation[k] > variation[pk]) pk = k;
+    if (variation[pk] >= seuilPic && (best === null || variation[pk] > best[0])) best = [variation[pk], pk];
+  }
+  return best;
+}
+
+function detecterFenetreMatch(logm, seuilImm, options) {
+  const o = Object.assign({}, OPTIONS_DEFAUT, options || {});
+  const { prof, accel, pas } = logm;
+  if (!prof.length) return [logm, { debut_s: 0, fin_s: 0, methode_debut: "aucune donnée", methode_fin: "aucune donnée",
+                                     raison_fin: "aucune donnée", debut_idx: 0, fin_idx: -1, mitemps_idx: null, options: o }];
+  const nTot = prof.length;
+  const episodes = segmenter(prof, seuilImm);
+  const variation = variationDe(accel);
+
+  let debutIdx, methodeDebut;
+  if (o.manuel_debut_s !== null && o.manuel_debut_s !== undefined) {
+    debutIdx = Math.min(nTot - 1, Math.max(0, pyRound(o.manuel_debut_s / pas))); methodeDebut = "manuel";
+  } else [debutIdx, methodeDebut] = debutSeance(episodes, pas, o.echauffement_capte);
+
+  let mitempsIdx = null, idxPause, idxSec;
+  if (o.type_seance === "match") {
+    const periode = +o.duree_periode_min;
+    mitempsIdx = miTemps(episodes, pas, debutIdx, periode);
+    const reprise = mitempsIdx ? mitempsIdx[1] + 1 : debutIdx + pyRound(periode * P.FACTEUR_TEMPS_REEL * 60 / pas);
+    idxPause = reprise + pyRound(periode * 60 / pas);
+    idxSec = reprise + pyRound(periode * P.FACTEUR_TEMPS_REEL * 60 / pas);
+  } else {
+    idxPause = debutIdx + pyRound(P.JEU_MIN_AVANT_FIN * 60 / pas);
+    idxSec = debutIdx + pyRound(P.SECOUAGE_MIN_AVANT_FIN * 60 / pas);
+  }
+  const plafondIdx = debutIdx + pyRound(P.PLAFOND_SEANCE_MIN * 60 / pas);
+
+  let finIdx, raison, detail;
+  if (o.manuel_fin_s !== null && o.manuel_fin_s !== undefined) {
+    finIdx = Math.min(nTot - 1, Math.max(debutIdx, pyRound(o.manuel_fin_s / pas) - 1));
+    raison = "manuel"; detail = "saisie manuelle";
+  } else {
+    let borne = null;
+    const imm = marqueurImmobile(episodes, variation, pas, debutIdx);
+    if (imm !== null) { borne = imm; raison = "marqueur immobile"; detail = `capteur posé hors de l'eau > ${P.IMMOBILE_DUREE_S} s`; }
+    else {
+      for (const [etat, i0, i1] of episodes) {
+        if (!etat && i0 >= idxPause && dureeEp(i0, i1, pas) > P.PAUSE_FIN_MIN * 60) {
+          borne = i0; raison = `pause > ${P.PAUSE_FIN_MIN} min`; detail = `pause de ${mmss(dureeEp(i0, i1, pas))}`; break;
+        }
+      }
+    }
+    if (borne === null) { borne = nTot; raison = "fin du log"; detail = "aucune pause de fin détectée"; }
+    const sec = marqueurSecouage(episodes, variation, pas, idxSec, borne);
+    if (sec) { finIdx = sec[1]; raison = "marqueur secouage"; detail = `pic d'activité ${fmt1(sec[0])} avant surface stable`; }
+    else finIdx = borne - 1;
+    if (finIdx >= plafondIdx) { finIdx = plafondIdx - 1; raison = `plafond ${P.PLAFOND_SEANCE_MIN} min`; detail = "séance coupée par sécurité"; }
+    finIdx = Math.min(finIdx, nTot - 1);
+  }
+  if (finIdx < debutIdx) { finIdx = nTot - 1; raison = "fin du log"; detail = "fenêtre invalide, log entier conservé"; }
+
+  const lm = Object.assign({}, logm, { prof: prof.slice(debutIdx, finIdx + 1), accel: accel.slice(debutIdx, finIdx + 1) });
+  return [lm, { debut_s: debutIdx * pas, fin_s: (finIdx + 1) * pas, methode_debut: methodeDebut,
+                methode_fin: `${raison} (${detail})`, raison_fin: raison, debut_idx: debutIdx, fin_idx: finIdx,
+                mitemps_idx: mitempsIdx, options: o }];
+}
+
+function analyser(logm, seuilImm, seuilLong, seuilArret, options) {
+  const [lm, matchInfo] = detecterFenetreMatch(logm, seuilImm, options);
+  const { prof, accel, pas } = lm;
+  const totalS = prof.length * pas;
+  const variation = variationDe(accel);
+  const episodes = segmenter(prof, seuilImm);
+  const apnees = [], surfaces = [];
+  for (const [etat, i0, i1] of episodes) {
+    const ep = { debut: i0 * pas, fin: i1 * pas, duree: dureeEp(i0, i1, pas), i0, i1 };
+    (etat ? apnees : surfaces).push(ep);
+  }
+  const arrets = surfaces.filter(s => s.duree >= seuilArret);
+  const recups = surfaces.filter(s => s.duree < seuilArret);
+
+  // Mi-temps : uniquement en match (pause 2-6 min la plus proche du milieu attendu)
+  let mitemps = null;
+  if (matchInfo.mitemps_idx) {
+    const i0rel = matchInfo.mitemps_idx[0] - matchInfo.debut_idx;
+    mitemps = surfaces.find(s => s.i0 === i0rel) || null;
+  }
+
+  const valsApnee = [];
+  for (const ap of apnees) for (let k = ap.i0; k <= ap.i1; k++) valsApnee.push(variation[k]);
+  const q = Math.max(0, Math.min(100, DEFAUT_SEUIL_ACTIVITE_PERCENTILE));
+  const seuilActivite = valsApnee.length ? quantile(numSort(valsApnee), q / 100) : 0.0;
+
+  const activitesMoy = [];
+  for (const ap of apnees) {
+    let vals = variation.slice(ap.i0, ap.i1 + 1);
+    if (!vals.length) vals = [0.0];
+    const p90 = quantile(numSort(vals), 0.90);
+    const moyenne = vals.reduce((s, v) => s + v, 0) / vals.length;
+    activitesMoy.push(moyenne);
+    ap.activite_moy = moyenne;
+    ap.activite_p90 = p90;
+    ap.pic_activite = Math.max(...vals);
+    ap.part_au_dessus_seuil = vals.filter(v => v >= seuilActivite).length / vals.length;
+    ap.profondeur_max = Math.max(...prof.slice(ap.i0, ap.i1 + 1));
+    ap.activite_forte = ap.part_au_dessus_seuil >= DEFAUT_PART_ACTIVITE_IMPORTANTE;
+  }
+  let medianeMoy = 0.0;
+  if (activitesMoy.length) {
+    const s = numSort(activitesMoy), L = s.length;
+    medianeMoy = L % 2 ? s[(L - 1) >> 1] : (s[L / 2 - 1] + s[L / 2]) / 2;
+  }
+  for (const ap of apnees) {
+    ap.classe_activite = ap.activite_forte ? "importante" : (ap.activite_moy >= medianeMoy ? "modérée" : "faible");
+    ap.score_activite = ap.duree * ap.activite_moy;
+  }
+  apnees.forEach((ap, i) => {
+    ap.recuperation_suivante = i + 1 < apnees.length ? apnees[i + 1].debut - ap.fin : null;
+  });
+
+  const tempsArrets = arrets.reduce((s, a) => s + a.duree, 0);
+  const jeuEffectif = totalS - tempsArrets;
+  const durees = apnees.map(a => a.duree);
+  const sum = arr => arr.reduce((s, v) => s + v, 0);
+
+  const blocs = [];
+  const taille = DEFAUT_TAILLE_BLOC_MIN * 60;
+  let db = 0.0;
+  while (db < totalS) {
+    const fb = Math.min(db + taille, totalS);
+    const aps = apnees.filter(a => db <= a.debut && a.debut < fb);
+    const rec = recups.filter(s => db <= s.debut && s.debut < fb);
+    blocs.push({
+      debut: db, fin: fb, nb_apnees: aps.length,
+      temps_apnee: sum(aps.map(x => x.duree)),
+      duree_apnee_moy: aps.length ? sum(aps.map(x => x.duree)) / aps.length : 0,
+      activite_moy: aps.length ? sum(aps.map(x => x.activite_moy)) / aps.length : 0,
+      pct_activite_importante: aps.length ? 100 * aps.filter(x => x.activite_forte).length / aps.length : 0,
+      recuperation_moy: rec.length ? sum(rec.map(x => x.duree)) / rec.length : 0,
+    });
+    db = fb;
+  }
+
+  const dmax = durees.length ? Math.max(...durees) : 0;
+  const r = {
+    total_s: totalS, pas, episodes, apnees, surfaces, arrets, mitemps,
+    nb_apnees: apnees.length,
+    temps_apnee: sum(durees),
+    part_apnee: totalS ? sum(durees) / totalS : 0,
+    duree_moy: durees.length ? sum(durees) / durees.length : 0,
+    duree_max: dmax,
+    t_max: durees.length ? apnees[durees.indexOf(dmax)].debut : 0,
+    nb_courtes: durees.filter(d => d < 5).length,
+    nb_longues: durees.filter(d => d >= seuilLong).length,
+    temps_surface: sum(surfaces.map(s => s.duree)),
+    recup_moy: recups.length ? sum(recups.map(s => s.duree)) / recups.length : 0,
+    jeu_effectif: jeuEffectif,
+    nb_arrets: arrets.length,
+    cadence: jeuEffectif > 0 ? apnees.length / (jeuEffectif / 60) : 0,
+    seuil_activite: seuilActivite,
+    nb_activite_importante: apnees.filter(x => x.activite_forte).length,
+    nb_activite_moderee: apnees.filter(x => x.classe_activite === "modérée").length,
+    nb_activite_faible: apnees.filter(x => x.classe_activite === "faible").length,
+    activite_moy_match: apnees.length ? sum(apnees.map(x => x.activite_moy)) / apnees.length : 0,
+    activite_max_match: apnees.length ? Math.max(...apnees.map(x => x.pic_activite)) : 0,
+    blocs_5min: blocs, match_info: matchInfo, match_log: lm, log_complet: logm, variation,
+  };
+  r.ratio = r.recup_moy ? r.duree_moy / r.recup_moy : 0;
+  return r;
+}
+
+function csvApnees(a) {
+  const f = pyFixed;
+  const lignes = ["apnee;debut_s;fin_s;duree;profondeur_max;activite_moy;activite_p90;pic_activite;part_au_dessus_seuil;classe_activite;score_activite;recuperation_suivante"];
+  a.apnees.forEach((ap, n) => {
+    lignes.push([n + 1, f(ap.debut), f(ap.fin), f(ap.duree), f(ap.profondeur_max), f(ap.activite_moy),
+      f(ap.activite_p90), f(ap.pic_activite), f(100 * ap.part_au_dessus_seuil, 1), ap.classe_activite,
+      f(ap.score_activite), ap.recuperation_suivante === null ? "" : f(ap.recuperation_suivante)].join(";"));
+  });
+  return "﻿" + lignes.join("\r\n") + "\r\n";
+}
+
+// Arrondi façon Python (demi-pair sur les égalités exactes)
+function pyFixed(x, n = 2) {
+  const m = x * 10 ** n;
+  if (Math.abs(m % 1) === 0.5) return (pyRound(m) / 10 ** n).toFixed(n);
+  return x.toFixed(n);
+}
+
+function mmss(s) { s = pyRound(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+
+if (typeof module !== "undefined") module.exports = { parserLogs, decoderFichier, analyser, csvApnees, mmss, req, P };
+
+</script>
+<script>
+// ===================== Constantes BLE =====================
+const NAME = "PeTe3D_932068";
+const SERVICE_UUID = "1f22431e-97b3-472d-9c2f-0fa638e53cd1";
+const DATA_UUID = "059ad50f-ecce-4d64-8f1f-b1b6ec340553";   // read + indicate
+const CMD_UUID = "f9e58241-4e1d-4c91-856d-b157f0c73a04";    // write sans réponse
+// 0x19 FLASH_ERASE et 0x18 REBOOT ne sont volontairement définis nulle part.
+const TIMEOUT_SANS_DONNEES = 15;   // s
+const TIMEOUT_TOTAL = 600;         // s
+const BLEU = "#0B3D5C", ORANGE = "#E8710A", ROUGE = "#C62828", GRIS = "#D0D7DE";
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pad = n => String(n).padStart(2, "0");
+const horodatage = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+
+function log(msg) {
+  const j = $("journal"), d = new Date();
+  j.textContent += `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}  ${msg}\n`;
+  j.scrollTop = j.scrollHeight;
+}
+function progression(pct) {
+  $("progress").style.display = pct === null ? "none" : "block";
+  $("progress").firstElementChild.style.width = (pct || 0) + "%";
+}
+
+// ===================== Stockage local (IndexedDB) =====================
+let dbP = null;
+function db() {
+  if (!dbP) dbP = new Promise((res, rej) => {
+    const r = indexedDB.open("pete3d", 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore("sessions", { keyPath: "id" });
+      d.createObjectStore("chunks", { autoIncrement: true }).createIndex("sid", "sid");
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbP;
+}
+async function tx(store, mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(store, mode);
+    const out = fn(t.objectStore(store));
+    t.oncomplete = () => res(out && out.result !== undefined ? out.result : out);
+    t.onerror = () => rej(t.error);
+  });
+}
+const putSession = s => tx("sessions", "readwrite", st => st.put(s));
+const putChunk = (sid, data) => tx("chunks", "readwrite", st => st.add({ sid, data }));
+const getSessions = () => tx("sessions", "readonly", st => st.getAll());
+async function getRaw(sid) {
+  const chunks = await tx("chunks", "readonly", st => st.index("sid").getAll(sid));
+  const tot = chunks.reduce((s, c) => s + c.data.length, 0);
+  const out = new Uint8Array(tot); let o = 0;
+  for (const c of chunks) { out.set(c.data, o); o += c.data.length; }
+  return out;
+}
+async function supprimerSession(sid) {
+  const keys = await tx("chunks", "readonly", st => st.index("sid").getAllKeys(sid));
+  await tx("chunks", "readwrite", st => { keys.forEach(k => st.delete(k)); });
+  await tx("sessions", "readwrite", st => st.delete(sid));
+}
+
+// ===================== Fichiers =====================
+async function enregistrer(nom, blob) {
+  const file = new File([blob], nom, { type: blob.type || "application/octet-stream" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: nom }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = nom;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// ===================== Import BLE (version sécurisée) =====================
+async function ecrire(c, bytes) {
+  if (c.writeValueWithoutResponse) return c.writeValueWithoutResponse(bytes);
+  return c.writeValue(bytes);
+}
+
+async function importerBle(device, sid) {
+  const parseur = new ParseurFlux();
+  let dernierOctet = performance.now(), tailleAffichee = false, statut = null, deconnecte = false;
+  let keepalive = null, server = null;
+
+  const onDeco = () => { deconnecte = true; };
+  device.addEventListener("gattserverdisconnected", onDeco);
+
+  try {
+    log("Connexion au capteur...");
+    server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SERVICE_UUID);
+    const data = await svc.getCharacteristic(DATA_UUID);
+    const cmd = await svc.getCharacteristic(CMD_UUID);
+    log("Connecté.");
+
+    // SÉCURITÉ 1 : chaque trame est enregistrée dans le téléphone avant tout traitement.
+    data.addEventListener("characteristicvaluechanged", ev => {
+      const v = ev.target.value;
+      const chunk = new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+      putChunk(sid, chunk).catch(() => {});
+      if (chunk.length >= 3 && chunk[0] === 0x40 && chunk[1] === 0x00) statut = chunk[2];
+      parseur.ajouter(chunk);
+      dernierOctet = performance.now();
+      // SÉCURITÉ 2 : annonce de la mémoire dès qu'on la connaît
+      if (parseur.tailleTotale !== null && !tailleAffichee) {
+        tailleAffichee = true;
+        log(`Mémoire du capteur : ${parseur.tailleTotale} octets à télécharger. NE T'ÉLOIGNE PAS avant « complet ».`);
+      }
+    });
+
+    log("Activation des notifications (accepte la demande de jumelage iOS si elle apparaît)...");
+    await data.startNotifications();
+    log("Notifications actives.");
+    try { await data.readValue(); } catch (e) { /* sert seulement à déclencher le jumelage */ }
+
+    await ecrire(cmd, req(0x42, [0x3C]));       // session timeout tout de suite
+    keepalive = setInterval(() => { ecrire(cmd, req(0x42, [0x3C])).catch(() => {}); }, 4000);
+
+    // Synchro horloge + vérif que le capteur accepte nos commandes (jumelage OK)
+    for (let essai = 1; essai <= 3 && statut === null; essai++) {
+      await ecrire(cmd, req(0x15, timeBytes()));
+      const t0 = performance.now();
+      while (statut === null && performance.now() - t0 < 3000) await sleep(100);
+      if (statut === null && essai < 3) log("Pas de réponse du capteur, nouvel essai (jumelage en cours ?)...");
+    }
+    if (statut === null) log("⚠ Le capteur ne répond pas aux commandes : jumelage probablement absent. Voir l'aide en bas.");
+    else log("Horloge synchronisée.");
+
+    // Lecture de tous les logs (0x11 = READ_LOG ; JAMAIS 0x19/0x18)
+    log("Lecture des logs...");
+    progression(0);
+    dernierOctet = performance.now();
+    const debut = performance.now();
+    await ecrire(cmd, new Uint8Array([0x11, 0, 0, 0, 0, 0, 0, 0, 0xAB, 0xCD]));
+
+    let dernierAffiche = 0;
+    while (true) {
+      await sleep(500);
+      const n = parseur.donnees.length, tot = parseur.tailleTotale;
+      if (tot) progression(Math.min(100, 100 * n / tot));
+      if (n - dernierAffiche >= 4096) {
+        log(`  reçu ${n} / ${tot || "?"} octets (${tot ? Math.round(100 * n / tot) + " %" : "?"})...`);
+        dernierAffiche = n;
+      }
+      if (parseur.termine()) { log("Téléchargement complet."); break; }
+      if (deconnecte) { log("Connexion perdue."); break; }
+      const t = performance.now();
+      if ((t - dernierOctet) / 1000 > TIMEOUT_SANS_DONNEES) { log("Fin de flux (plus de données reçues)."); break; }
+      if ((t - debut) / 1000 > TIMEOUT_TOTAL) { log("Temps maximum atteint."); break; }
+    }
+  } finally {
+    if (keepalive) clearInterval(keepalive);
+    device.removeEventListener("gattserverdisconnected", onDeco);
+    try { if (device.gatt.connected) device.gatt.disconnect(); } catch (e) {}
+  }
+
+  const res = parseur.resultat();
+  const complet = parseur.termine();
+  log(`Import terminé : ${res.length} octets (brut sauvegardé sur le téléphone).`);
+  return { data: res, taille: parseur.tailleTotale, complet };
+}
+
+let wakeLock = null;
+async function garderEcran(on) {
+  try {
+    if (on && navigator.wakeLock) wakeLock = await navigator.wakeLock.request("screen");
+    else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) {}
+}
+
+let typeSeance = "entrainement";
+document.querySelectorAll("#seg-type button").forEach(b => b.addEventListener("click", () => {
+  typeSeance = b.dataset.v;
+  document.querySelectorAll("#seg-type button").forEach(x => x.classList.toggle("on", x === b));
+  $("lab-periode").style.display = typeSeance === "match" ? "" : "none";
+}));
+function lireOptions() {
+  return { type_seance: typeSeance, duree_periode_min: +$("periode").value, echauffement_capte: $("echauff").checked };
+}
+function lireMmss(txt) {
+  txt = (txt || "").trim();
+  if (!txt) return null;
+  const m = txt.match(/^(\d+)(?:[:h'.,](\d{1,2}))?$/);
+  if (!m) return NaN;
+  return +m[1] * 60 + (m[2] ? +m[2] : 0);
+}
+
+function lireSeuils() {
+  const s = [parseFloat($("s-imm").value), parseFloat($("s-long").value), parseFloat($("s-arret").value)];
+  if (s.some(x => !isFinite(x) || x <= 0)) { alert("Valeurs de seuils invalides."); return null; }
+  return s;
+}
+
+$("btn-ble").addEventListener("click", async () => {
+  const seuils = lireSeuils(); if (!seuils) return;
+  if (!navigator.bluetooth) { log("Bluetooth web indisponible : ouvre cette page dans Bluefy."); return; }
+  let device;
+  try {
+    log("Recherche du capteur (colle-le au téléphone)...");
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ name: NAME }, { namePrefix: "PeTe3D" }],
+      optionalServices: [SERVICE_UUID],
+    });
+  } catch (e) { log("Aucun capteur choisi : " + e.message); return; }
+
+  $("btn-ble").disabled = true;
+  await garderEcran(true);
+  const sid = horodatage();
+  await putSession({ id: sid, date: Date.now(), source: "ble", complet: false, taille: null });
+  refreshHist();
+  try {
+    let r = { data: new Uint8Array(0) };
+    for (let essai = 1; essai <= 3; essai++) {
+      try {
+        r = await importerBle(device, sid);
+        if (r.data.length) break;
+      } catch (e) {
+        log(`Tentative ${essai}/3 échouée : ${e.message}`);
+        if (essai === 3) throw e;
+        log("Nouvel essai dans 3 s...");
+        await sleep(3000);
+      }
+    }
+    await putSession({ id: sid, date: Date.now(), source: "ble", complet: r.complet, taille: r.taille ?? null, octets: r.data.length });
+    refreshHist();
+    if (!r.data.length) { log("Aucune donnée : la mémoire du capteur est vide."); return; }
+    if (!r.complet) {
+      log(`*** ATTENTION : téléchargement INCOMPLET (${r.data.length}/${r.taille} octets annoncés). ***`);
+      log("Le brut reçu est conservé, on analyse la partie disponible. Si le capteur n'est pas encore vidé, relance sans t'éloigner.");
+    }
+    analyserEtAfficher(r.data, seuils, sid);
+  } catch (e) {
+    log("ERREUR : " + e.message);
+  } finally {
+    progression(null);
+    $("btn-ble").disabled = false;
+    garderEcran(false);
+  }
+});
+
+$("fichier").addEventListener("change", async ev => {
+  const f = ev.target.files[0]; ev.target.value = "";
+  if (!f) return;
+  const seuils = lireSeuils(); if (!seuils) return;
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  const r = decoderFichier(bytes);
+  log(`Fichier ${f.name} : ${bytes.length} octets (${r.type === "dump" ? "données décodées" : "brut BLE"}).`);
+  if (r.type === "brut" && !r.complet) log(`Brut incomplet : ${r.data.length}/${r.taille ?? "?"} octets.`);
+  analyserEtAfficher(r.data, seuils, f.name.replace(/\.bin$/i, ""));
+});
+
+// ===================== Analyse + affichage =====================
+let dernierResultats = [];
+
+function nomLog(lm, etiquette, k) {
+  return lm.date ? `match_${lm.date.getFullYear()}-${pad(lm.date.getMonth() + 1)}-${pad(lm.date.getDate())}_${pad(lm.date.getHours())}h${pad(lm.date.getMinutes())}`
+                 : `match_${etiquette}_log${k + 1}`;
+}
+
+function analyserEtAfficher(data, seuils, etiquette) {
+  const logs = parserLogs(data);
+  const zone = $("resultats"); zone.innerHTML = "";
+  if (!logs.length) { log("Aucun log reconnu dans les données (pas d'en-tête magique). Brut conservé."); return; }
+  log(`${logs.length} log(s) trouvé(s).`);
+  const options = lireOptions();
+  logs.forEach((lm, k) => {
+    const carte = carteMatch(lm, seuils, options, nomLog(lm, etiquette, k), data, k === logs.length - 1, k);
+    zone.appendChild(carte);
+    const a = carte._a, mi = a.match_info;
+    log(`  Log ${k + 1} : séance ${mmss(mi.debut_s)} → ${mmss(mi.fin_s)} du log (fin : ${mi.raison_fin}) · ${a.nb_apnees} apnées · ${mmss(a.temps_apnee)} sous l'eau (${Math.round(100 * a.part_apnee)} %) · max ${a.duree_max.toFixed(1)} s`);
+  });
+  log("Terminé.");
+  zone.lastElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function libelleSeance(o) {
+  let t = o.type_seance === "match" ? `Match ${o.duree_periode_min} min/période` : "Entraînement";
+  if (o.echauffement_capte) t += " · échauffement capté";
+  return t;
+}
+
+function el(tag, attrs = {}, html = "") { const e = document.createElement(tag); Object.assign(e, attrs); if (html) e.innerHTML = html; return e; }
+
+function carteMatch(lm, seuils, options, nom, data, ouvert, k) {
+  const a = analyser(lm, ...seuils, options);
+  const [seuilImm, seuilLong] = seuils;
+  const mi = a.match_info;
+  const date = lm.date ? lm.date.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "date inconnue";
+  const det = el("details", { className: "card", open: ouvert });
+  det._a = a;
+  det.appendChild(el("summary", {}, `<h2>Log ${k + 1} · ${date} · ${mmss(a.total_s)}</h2>`));
+  const pctForte = a.nb_apnees ? `${a.nb_activite_importante} (${Math.round(100 * a.nb_activite_importante / a.nb_apnees)} %)` : "0";
+  const kpis = [
+    ["Apnées", a.nb_apnees],
+    ["Temps en apnée", `${mmss(a.temps_apnee)} (${Math.round(a.part_apnee * 100)} %)`],
+    ["Apnée moyenne", `${a.duree_moy.toFixed(1)} s`],
+    ["Apnée max", `${a.duree_max.toFixed(1)} s`],
+    ["Récup. moyenne", `${a.recup_moy.toFixed(1)} s`],
+    ["Cadence", `${a.cadence.toFixed(1)}/min`],
+    ["Jeu effectif", mmss(a.jeu_effectif)],
+    ["Arrêts ≥ seuil", a.nb_arrets],
+    ["Activité forte", pctForte],
+    ["Seuil activité", a.seuil_activite.toFixed(1)],
+    ["Apnées longues", a.nb_longues],
+    ["Mi-temps", a.mitemps ? mmss(a.mitemps.debut) : "—"],
+  ];
+  det.appendChild(el("div", { className: "raison" }, `Fin : ${mi.raison_fin} · séance ${mmss(mi.debut_s)} → ${mmss(mi.fin_s)} du log`));
+  det.appendChild(el("p", { style: "font-size:12px;color:var(--sec);margin:0 0 8px" },
+    `${libelleSeance(mi.options)} · échantillonnage ${a.pas} s · immersion ${seuilImm} m`));
+  det.appendChild(el("div", { className: "kpis" }, kpis.map(([t, v]) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`).join("")));
+
+  const g = el("div", { className: "graph" });
+  det.appendChild(g);
+  const pas = a.match_log.pas, prof = a.match_log.prof;
+  const tMin = prof.map((_, i) => i * pas / 60);
+  const graphes = [];
+  const ajouter = (titre, h, opts) => { g.appendChild(el("h3", {}, titre)); const c = el("canvas"); c.style.height = h + "px"; g.appendChild(c); graphes.push([c, opts]); };
+
+  const lc = a.log_complet, dMin = mi.debut_s / 60, fMin = mi.fin_s / 60;
+  const tLog = lc.prof.map((_, i) => i * pas / 60);
+  ajouter("Profil de profondeur (log complet)", 230, {
+    xlabel: "Temps du log (min)", ylabel: "Profondeur (m)",
+    bands: [{ x0: 0, x1: dMin, color: "rgba(150,150,150,.28)" }, { x0: fMin, x1: tLog[tLog.length - 1] || fMin, color: "rgba(150,150,150,.28)" }]
+      .concat(a.arrets.map(ar => ({ x0: dMin + ar.debut / 60, x1: dMin + (ar.fin + pas) / 60, color: a.mitemps === ar ? "rgba(76,158,217,.3)" : "rgba(242,183,5,.3)" }))),
+    series: [{ type: "line", x: tLog, y: lc.prof.map(p => -p), color: BLEU, w: 0.8 }],
+    hlines: [{ y: -seuilImm, color: ORANGE, dash: true }],
+    vlines: [{ x: dMin, color: ROUGE, label: `début ${mmss(mi.debut_s)}` }, { x: fMin, color: ROUGE, label: `fin ${mmss(mi.fin_s)}` }],
+    legende: [["hors séance", "#aaa"], ["arrêt", "#F2B705"], ["mi-temps", "#4C9ED9"], [`seuil ${seuilImm} m`, ORANGE]],
+  });
+  ajouter("Durée des apnées", 170, {
+    xlabel: "Temps de match (min)", ylabel: "Durée (s)", ymin0: true,
+    series: [{ type: "bar", x: a.apnees.map(ap => ap.debut / 60), y: a.apnees.map(ap => ap.duree),
+               colors: a.apnees.map(ap => ap.duree >= seuilLong ? ORANGE : BLEU) }],
+    hlines: [{ y: a.duree_moy, color: "#888", dash: true }],
+    legende: [["normale", BLEU], [`≥ ${seuilLong} s`, ORANGE], ["moyenne", "#888"]],
+  });
+  ajouter("Profondeur + variation de l'accélération", 220, {
+    xlabel: "Temps de match (min)", ylabel: "Prof. (m)", y2label: "Variation accel",
+    series: [{ type: "line", x: tMin, y: prof, color: BLEU, w: 0.8 },
+             { type: "line", x: tMin, y: a.variation, color: "rgba(198,40,40,.75)", w: 0.6, axis: 2 }],
+    hlines: [{ y: a.seuil_activite, color: ROUGE, dash: true, axis: 2 }],
+    legende: [["profondeur", BLEU], ["variation accel", ROUGE]],
+  });
+  ajouter("Activité moyenne par apnée (rouge = importante)", 170, {
+    xlabel: "Temps de match (min)", ylabel: "Activité moy.", ymin0: true,
+    series: [{ type: "bar", x: a.apnees.map(ap => ap.debut / 60), y: a.apnees.map(ap => ap.activite_moy),
+               colors: a.apnees.map(ap => ap.activite_forte ? ROUGE : BLEU) }],
+    hlines: [{ y: a.seuil_activite, color: ROUGE, dash: true }],
+  });
+  ajouter("Durée de chaque apnée", 160, {
+    xlabel: "Numéro d'apnée", ylabel: "Durée (s)", ymin0: true,
+    series: [{ type: "scatter", x: a.apnees.map((_, i) => i + 1), y: a.apnees.map(ap => ap.duree), color: BLEU }],
+  });
+  ajouter("Activité par blocs de 5 min", 160, {
+    xlabel: "Temps de match (min)", ylabel: "Activité / apnée", ymin0: true,
+    series: [{ type: "line", x: a.blocs_5min.map(b => (b.debut + b.fin) / 120), y: a.blocs_5min.map(b => b.activite_moy), color: BLEU, w: 1.5, points: true }],
+  });
+
+  const arr = a.arrets.slice().sort((x, y) => y.duree - x.duree).slice(0, 10);
+  if (arr.length) {
+    g.appendChild(el("h3", {}, "Arrêts détectés"));
+    g.appendChild(el("table", {}, `<tr><th>Début</th><th>Durée</th><th>Interprétation</th></tr>` +
+      arr.map(ar => `<tr><td>${mmss(ar.debut)}</td><td>${mmss(ar.duree)}</td><td>${a.mitemps === ar ? "≈ Mi-temps" : "Arrêt / banc"}</td></tr>`).join("")));
+  }
+  det.appendChild(el("div", { className: "methode" },
+    `Début : ${mmss(mi.debut_s)} du log. ${mi.methode_debut}.\n` +
+    `Fin : ${mmss(mi.fin_s)} du log. ${mi.methode_fin}.\n` +
+    `Priorité de la fin : manuel > secouage (avant la borne) > capteur posé > pause > ${P.PAUSE_FIN_MIN} min > fin du log ; plafond ${P.PLAFOND_SEANCE_MIN} min.\n` +
+    `Seuil d'activité : percentile 75 des variations pendant les apnées = ${a.seuil_activite.toFixed(1)}. ` +
+    `Activité importante : ≥ 20 % des mesures de l'apnée au-dessus du seuil.\n` +
+    `accel_raw et sa variation restent des unités brutes : l'activité est un indicateur relatif, pas une mesure de fatigue.`));
+
+  // Correction manuelle de la fenêtre (temps du log)
+  const man = el("div", { className: "manuel" },
+    `<div><label>Début (mm:ss)</label><input inputmode="numeric" placeholder="${mmss(mi.debut_s)}" value="${mi.options.manuel_debut_s != null ? mmss(mi.options.manuel_debut_s) : ""}"></div>` +
+    `<div><label>Fin (mm:ss)</label><input inputmode="numeric" placeholder="${mmss(mi.fin_s)}" value="${mi.options.manuel_fin_s != null ? mmss(mi.options.manuel_fin_s) : ""}"></div>`);
+  const bR = el("button", { className: "second petit", textContent: "Relancer sur cette fenêtre" });
+  const bAuto = el("button", { className: "second petit", textContent: "Auto" });
+  const relancer = (manuel) => {
+    const o = Object.assign({}, lireOptions(), manuel);
+    const nv = carteMatch(lm, seuils, o, nom, data, true, k);
+    det.replaceWith(nv);
+    log(`Log ${k + 1} relancé : ${mmss(nv._a.match_info.debut_s)} → ${mmss(nv._a.match_info.fin_s)} (fin : ${nv._a.match_info.raison_fin}).`);
+  };
+  bR.onclick = () => {
+    const [iD, iF] = man.querySelectorAll("input");
+    const d = lireMmss(iD.value), f = lireMmss(iF.value);
+    if (Number.isNaN(d) || Number.isNaN(f)) { alert("Format attendu : mm:ss, ex. 39:15"); return; }
+    if (d !== null && f !== null && f <= d) { alert("La fin doit être après le début."); return; }
+    relancer({ manuel_debut_s: d, manuel_fin_s: f });
+  };
+  bAuto.onclick = () => relancer({ manuel_debut_s: null, manuel_fin_s: null });
+  man.append(bR, bAuto);
+  det.appendChild(man);
+
+  const btns = el("div", { className: "ligne-btn" });
+  const b1 = el("button", { className: "second petit", textContent: "CSV des apnées" });
+  b1.onclick = () => enregistrer(`${nom}_apnees.csv`, new Blob([csvApnees(a)], { type: "text/csv" }));
+  const b2 = el("button", { className: "second petit", textContent: "Données .bin" });
+  b2.onclick = () => enregistrer(`dump_${horodatage()}.bin`, new Blob([data]));
+  const b3 = el("button", { className: "second petit", textContent: "Imprimer / PDF" });
+  b3.onclick = () => { document.querySelectorAll("#resultats details").forEach(d => d.open = d === det); setTimeout(() => window.print(), 300); };
+  btns.append(b1, b2, b3);
+  det.appendChild(btns);
+
+  const dessiner = () => graphes.forEach(([c, o]) => tracer(c, o));
+  det.addEventListener("toggle", () => det.open && requestAnimationFrame(dessiner));
+  if (ouvert) requestAnimationFrame(dessiner);
+  det._redessiner = dessiner;
+  return det;
+}
+
+window.addEventListener("resize", () => {
+  clearTimeout(window._rz);
+  window._rz = setTimeout(() => document.querySelectorAll("#resultats details[open]").forEach(d => d._redessiner && d._redessiner()), 200);
+});
+
+// ===================== Graphiques (canvas) =====================
+function ticks(min, max, n) {
+  const span = max - min || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0) || 10 * mag;
+  const out = []; for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+function tracer(canvas, o) {
+  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  if (!W) return;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+  const a2 = o.series.some(s => s.axis === 2);
+  const m = { l: 44, r: a2 ? 46 : 10, t: o.legende ? 20 : 8, b: 30 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const allX = o.series.flatMap(s => s.x);
+  if (!allX.length) { ctx.fillStyle = "#888"; ctx.font = "12px sans-serif"; ctx.fillText("Aucune donnée", m.l, m.t + 20); return; }
+  let xmin = Math.min(...allX), xmax = Math.max(...allX);
+  if (o.series.some(s => s.type === "bar")) { const pad = (xmax - xmin) * 0.02 || 0.5; xmin -= pad; xmax += pad; }
+  if (xmax === xmin) xmax = xmin + 1;
+  const rng = ax => {
+    const ys = o.series.filter(s => (s.axis || 1) === ax).flatMap(s => s.y).concat((o.hlines || []).filter(h => (h.axis || 1) === ax).map(h => h.y));
+    let lo = Math.min(...ys), hi = Math.max(...ys);
+    if (o.ymin0) lo = Math.min(0, lo);
+    const p = (hi - lo) * 0.05 || 1; return [o.ymin0 ? lo : lo - p, hi + p];
+  };
+  const [y1a, y1b] = rng(1), [y2a, y2b] = a2 ? rng(2) : [0, 1];
+  const X = x => m.l + (x - xmin) / (xmax - xmin) * pw;
+  const Y = (y, ax) => ax === 2 ? m.t + ph - (y - y2a) / (y2b - y2a) * ph : m.t + ph - (y - y1a) / (y1b - y1a) * ph;
+
+  ctx.font = "10px -apple-system, sans-serif"; ctx.lineWidth = 0.5;
+  ctx.strokeStyle = GRIS; ctx.fillStyle = "#666";
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const t of ticks(y1a, y1b, 4)) { const y = Y(t, 1); ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke(); ctx.fillText(t, m.l - 4, y); }
+  if (a2) { ctx.textAlign = "left"; ctx.fillStyle = ROUGE; for (const t of ticks(y2a, y2b, 4)) ctx.fillText(t, m.l + pw + 4, Y(t, 2)); }
+  ctx.fillStyle = "#666"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const t of ticks(xmin, xmax, Math.max(3, Math.floor(pw / 60)))) { const x = X(t); ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke(); ctx.fillText(t, x, m.t + ph + 3); }
+  ctx.fillText(o.xlabel || "", m.l + pw / 2, H - 12);
+  ctx.save(); ctx.translate(10, m.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(o.ylabel || "", 0, 0); ctx.restore();
+  if (a2 && o.y2label) { ctx.save(); ctx.fillStyle = ROUGE; ctx.translate(W - 6, m.t + ph / 2); ctx.rotate(Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(o.y2label, 0, 0); ctx.restore(); }
+
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+  for (const b of o.bands || []) { ctx.fillStyle = b.color; ctx.fillRect(X(b.x0), m.t, Math.max(1, X(b.x1) - X(b.x0)), ph); }
+  for (const s of o.series) {
+    const ax = s.axis || 1;
+    if (s.type === "line") {
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.w || 1; ctx.beginPath();
+      s.x.forEach((x, i) => i ? ctx.lineTo(X(x), Y(s.y[i], ax)) : ctx.moveTo(X(x), Y(s.y[i], ax)));
+      ctx.stroke();
+      if (s.points) { ctx.fillStyle = s.color; s.x.forEach((x, i) => { ctx.beginPath(); ctx.arc(X(x), Y(s.y[i], ax), 3, 0, 7); ctx.fill(); }); }
+    } else if (s.type === "bar") {
+      const bw = Math.max(1.5, pw / (xmax - xmin) * 0.10), y0 = Y(Math.max(0, y1a), ax);
+      s.x.forEach((x, i) => { ctx.fillStyle = s.colors ? s.colors[i] : s.color; const y = Y(s.y[i], ax); ctx.fillRect(X(x) - bw / 2, Math.min(y, y0), bw, Math.abs(y0 - y)); });
+    } else if (s.type === "scatter") {
+      ctx.fillStyle = s.color; s.x.forEach((x, i) => { ctx.beginPath(); ctx.arc(X(x), Y(s.y[i], ax), 2.5, 0, 7); ctx.fill(); });
+    }
+  }
+  for (const v of o.vlines || []) {
+    ctx.strokeStyle = v.color; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(v.x), m.t); ctx.lineTo(X(v.x), m.t + ph); ctx.stroke();
+  }
+  for (const h of o.hlines || []) {
+    ctx.strokeStyle = h.color; ctx.lineWidth = 1; ctx.setLineDash(h.dash ? [5, 4] : []);
+    const y = Y(h.y, h.axis || 1); ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.restore();
+  for (const v of o.vlines || []) {
+    ctx.fillStyle = v.color; ctx.font = "bold 10px -apple-system, sans-serif"; ctx.textBaseline = "top";
+    const x = X(v.x), tw = ctx.measureText(v.label).width;
+    ctx.textAlign = x + tw + 4 > m.l + pw ? "right" : "left";
+    ctx.fillText(v.label, ctx.textAlign === "left" ? x + 3 : x - 3, m.t + 2);
+  }
+  if (o.legende) {
+    let x = m.l; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = "10.5px -apple-system, sans-serif";
+    for (const [t, c] of o.legende) { ctx.fillStyle = c; ctx.fillRect(x, 6, 10, 8); ctx.fillStyle = "#444"; ctx.fillText(t, x + 13, 10); x += ctx.measureText(t).width + 24; }
+  }
+}
+
+// ===================== Historique =====================
+async function refreshHist() {
+  let sessions = [];
+  try { sessions = (await getSessions()).sort((x, y) => y.date - x.date); } catch (e) { return; }
+  const h = $("hist");
+  if (!sessions.length) { h.innerHTML = `<small style="color:var(--sec)">Aucun import pour l'instant.</small>`; return; }
+  h.innerHTML = "";
+  for (const s of sessions) {
+    const row = el("div", { className: "hist" });
+    const tag = s.complet ? `<span class="tag">complet</span>` : `<span class="tag ko">incomplet</span>`;
+    row.appendChild(el("div", {}, `${new Date(s.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} ${tag}<small>${s.octets ?? "?"} / ${s.taille ?? "?"} octets</small>`));
+    const act = el("div", { style: "display:flex;gap:6px" });
+    const bA = el("button", { className: "second petit", textContent: "Analyser" });
+    bA.onclick = async () => {
+      const seuils = lireSeuils(); if (!seuils) return;
+      const r = decoderFichier(await getRaw(s.id));
+      log(`Ré-analyse de l'import ${s.id} (${r.data.length} octets).`);
+      analyserEtAfficher(r.data, seuils, s.id);
+    };
+    const bB = el("button", { className: "second petit", textContent: "Brut" });
+    bB.onclick = async () => enregistrer(`brut_${s.id}.bin`, new Blob([await getRaw(s.id)]));
+    const bS = el("button", { className: "second petit", textContent: "✕", title: "Supprimer" });
+    bS.onclick = async () => { if (confirm("Supprimer cet import du téléphone ? (exporte le brut avant si besoin)")) { await supprimerSession(s.id); refreshHist(); } };
+    act.append(bA, bB, bS); row.appendChild(act); h.appendChild(row);
+  }
+}
+
+if (!navigator.bluetooth) { $("no-ble").style.display = "block"; $("btn-ble").disabled = true; }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+refreshHist();
+</script>
+</body>
+</html>
